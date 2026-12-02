@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0d1420">
+<title>Long Drive — By: Kampfguy</title>
+<style>
+:root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px);
+  --panel:rgba(14,20,32,.92);--ink:#eef2f7;--muted:#9fb0c4;--accent:#f2b134;--good:#4cc38a;--bad:#e5534b;--blue:#4aa3ff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0d1420;color:var(--ink);font:15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+#app{position:fixed;inset:0;height:100dvh}
+canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;border:0;border-radius:12px;padding:12px 18px;min-height:44px;
+  background:#26354b;box-shadow:0 2px 0 rgba(0,0,0,.35)}
+button:active{transform:translateY(1px);filter:brightness(.92)}
+button:disabled{opacity:.4;cursor:not-allowed;filter:grayscale(.6)}
+button.primary{background:var(--accent);color:#1d1404;font-weight:700}
+button.good{background:var(--good);color:#06210f;font-weight:700}
+button.danger{background:var(--bad);color:#fff;font-weight:700}
+@media (hover:hover){button:not(:disabled):hover{filter:brightness(1.12)}}
+.hidden{display:none!important}
+/* HUD */
+#hud{position:absolute;left:0;right:0;top:0;padding:calc(var(--sat) + 8px) calc(var(--sar) + 10px) 8px calc(var(--sal) + 10px);
+  display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;pointer-events:none;
+  background:linear-gradient(rgba(5,9,16,.78),rgba(5,9,16,.45) 70%,rgba(5,9,16,0))}
+#hud .chip{background:rgba(10,16,26,.7);border-radius:10px;padding:5px 9px;display:flex;align-items:center;gap:6px;font-weight:600;font-size:13px;white-space:nowrap}
+#hud .bar{width:64px;height:8px;border-radius:5px;background:#2a3446;overflow:hidden;position:relative}
+#hud .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:var(--good)}
+#fuelBar .res{position:absolute;top:0;bottom:0;width:2px;background:#fff8;}
+#hud .lbl{color:var(--muted);font-weight:500}
+#hud .spacer{flex:1}
+#menuBtn{pointer-events:auto;min-height:36px;padding:6px 12px;border-radius:10px;background:rgba(10,16,26,.75)}
+#bottom{position:absolute;left:0;right:0;bottom:0;padding:10px calc(var(--sar) + 14px) calc(var(--sab) + 14px) calc(var(--sal) + 14px);
+  display:flex;justify-content:center;pointer-events:none}
+#bottom button{pointer-events:auto;font-size:18px;padding:14px 28px;min-width:220px;max-width:92vw}
+#mapHint{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--sab) + 16px);background:var(--panel);border-radius:12px;padding:8px 14px;font-weight:600;pointer-events:none;text-align:center;max-width:92vw}
+#driveHud{position:absolute;left:50%;top:calc(var(--sat) + 86px);transform:translateX(-50%);background:rgba(8,12,20,.72);border-radius:14px;padding:8px 18px;text-align:center;pointer-events:none}
+#driveHud b{font-size:30px;font-variant-numeric:tabular-nums}
+#driveHud span{color:var(--muted);font-size:13px;display:block}
+/* panels */
+.screen{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:calc(var(--sat) + 12px) calc(var(--sar) + 12px) calc(var(--sab) + 12px) calc(var(--sal) + 12px);background:rgba(4,8,14,.45)}
+.panel{background:var(--panel);border:1px solid #2d3d55;border-radius:18px;padding:18px;width:min(560px,100%);max-height:100%;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.5);-webkit-overflow-scrolling:touch}
+.panel h2{margin:0 0 4px;font-size:24px}
+.panel p{margin:6px 0;color:var(--muted)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>button{flex:1 1 140px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:8px 0}
+.grid button{text-align:left;padding:10px 12px;line-height:1.2}
+.grid button small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+.sec{margin:12px 0 4px;font-weight:700;color:var(--accent);font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+.kv{display:grid;grid-template-columns:1fr auto;gap:6px 12px;margin:10px 0;font-size:15px}
+.kv div:nth-child(even){font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+#title{background:linear-gradient(rgba(4,8,14,.15),rgba(4,8,14,.65))}
+#title .panel{text-align:center;background:rgba(14,20,32,.82)}
+#title h1{font-size:clamp(42px,11vw,76px);margin:0;letter-spacing:.02em;line-height:1;font-weight:900;
+  background:linear-gradient(#ffe29a,#f2b134 55%,#d9772b);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 4px 30px rgba(242,177,52,.25)}
+#title .by{color:var(--muted);margin:6px 0 18px;font-weight:600}
+#title .col{display:flex;flex-direction:column;gap:10px;max-width:320px;margin:0 auto}
+#title .col button{font-size:18px}
+#fade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .22s ease}
+#fade.on{opacity:1;pointer-events:auto}
+#toasts{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--sat) + 70px);display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;width:min(92vw,460px);z-index:8}
+.toast{background:rgba(14,20,32,.95);border-left:4px solid var(--accent);border-radius:10px;padding:8px 14px;font-weight:600;box-shadow:0 6px 18px rgba(0,0,0,.4);
+  animation:tin .25s ease;transition:opacity .4s,transform .4s;text-align:center}
+.toast.bad{border-color:var(--bad)}.toast.good{border-color:var(--good)}
+.toast.out{opacity:0;transform:translateY(-8px)}
+@keyframes tin{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+.price{font-size:20px;font-weight:800;color:var(--accent)}
+.warn{color:var(--bad)!important;font-weight:600}
+@media (max-width:520px){#hud .bar{width:44px}#hud .chip{font-size:12px;padding:4px 7px}.panel{padding:14px}.panel h2{font-size:21px}#bottom button{min-width:0;width:100%}}
+@media (max-height:460px){#title h1{font-size:44px}#title .by{margin:2px 0 10px}#title .col{gap:6px}#title .col button{padding:8px;min-height:40px}#driveHud{top:calc(var(--sat) + 62px);padding:4px 12px}#driveHud b{font-size:22px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="cv"></canvas>
+
+  <div id="hud" class="hidden">
+    <div class="chip" id="hTime">7:00 AM</div>
+    <div class="chip"><span class="lbl">⛽</span><div class="bar" id="fuelBar"><i id="fuelFill"></i><span class="res" id="fuelRes"></span></div><span id="hFuel">12.0 gal</span></div>
+    <div class="chip"><span class="lbl">🍔</span><div class="bar"><i id="hungerFill"></i></div><span id="hHunger">0</span></div>
+    <div class="chip"><span class="lbl">💧</span><div class="bar"><i id="thirstFill"></i></div><span id="hThirst">0</span></div>
+    <div class="chip" id="hCash">$0</div>
+    <div class="chip" id="hMiles">0.0 mi</div>
+    <div class="spacer"></div>
+    <button id="menuBtn" aria-label="Menu">☰</button>
+  </div>
+
+  <div id="driveHud" class="hidden"><b id="dSpeed">0 mph</b><span id="dMiles">0.0 mi</span></div>
+  <div id="bottom" class="hidden"><button id="contBtn" class="primary">Continue ▶</button></div>
+  <div id="mapHint" class="hidden">Tap an arrow to pick your road</div>
+
+  <!-- Title -->
+  <div id="title" class="screen">
+    <div class="panel">
+      <h1>LONG DRIVE</h1>
+      <div class="by">By: Kampfguy</div>
+      <div class="col">
+        <button id="btnContinue" class="good hidden">Continue Drive</button>
+        <button id="btnNew" class="primary">New Drive</button>
+        <button id="btnHow">How to Play</button>
+      </div>
+      <p id="saveInfo" style="font-size:13px;margin-top:12px"></p>
+    </div>
+  </div>
+
+  <!-- How to play -->
+  <div id="how" class="screen hidden">
+    <div class="panel">
+      <h2>How to Play</h2>
+      <p>You leave home in rural Oklahoma in a white Toyota Camry. Keep driving as long as you can.</p>
+      <div class="sec">Driving</div>
+      <p>On a straight road, press <b>Continue</b> (or Space/Enter) to drive to the next stop. When the road splits, the map opens: tap or click an arrow on the road you want (keys 1–4 or ←↑→ also work). After a split, the next stretch is always straight.</p>
+      <div class="sec">Survival</div>
+      <p>Fuel drains by the mile (about 28 mpg, 12 gal tank). Hunger and thirst rise as you drive and as time passes. Thirst climbs faster. If either reaches 100, you die. Low fuel forces a gas station stop, and stations also turn up now and then on their own.</p>
+      <div class="sec">Gas stations</div>
+      <p>Fill the tank, buy food and drinks, or leave. You can't leave while the tank is below the low-fuel line. Short on cash? Wash windshields for tips.</p>
+      <div class="sec">Night</div>
+      <p>A day lasts 5 real minutes. When night falls you must either sleep in the car (skip to morning, costs a little hunger and thirst) or go home, which ends the drive. Going home is only possible at night.</p>
+      <div class="row" style="margin-top:12px"><button id="howBack" class="primary">Got it</button></div>
+    </div>
+  </div>
+
+  <!-- Gas -->
+  <div id="gas" class="screen hidden">
+    <div class="panel">
+      <h2 id="gasName">Gas Station</h2>
+      <p id="gasWhy"></p>
+      <div class="sec">Fuel</div>
+      <div class="kv">
+        <div>Price per gallon</div><div class="price" id="gasPrice">$0.00</div>
+        <div>In tank</div><div id="gasTank">0 / 12 gal</div>
+        <div>Fill-up total</div><div id="gasTotal">$0.00</div>
+        <div>Cash</div><div id="gasCash">$0</div>
+      </div>
+      <div class="row"><button id="gasFill" class="good">Fill Up</button><button id="gas1">+1 gal</button></div>
+      <div class="sec">Food &amp; Drinks (optional)</div>
+      <div class="grid" id="shopGrid"></div>
+      <div class="sec">Short on cash</div>
+      <div class="row"><button id="gasJob">🧽 Wash windshields (+$12, 1 hr)</button></div>
+      <p id="gasMsg" class="warn"></p>
+      <div class="row" style="margin-top:10px"><button id="gasGiveUp" class="danger hidden">Call it quits (stranded)</button><button id="gasLeave" class="primary">Leave ▶</button></div>
+    </div>
+  </div>
+
+  <!-- Night -->
+  <div id="night" class="screen hidden">
+    <div class="panel" style="text-align:center">
+      <h2>🌙 Night has fallen</h2>
+      <p id="nightTxt">It's too dark to keep driving. What will you do?</p>
+      <div class="row" style="margin-top:14px"><button id="btnSleep" class="primary">🛏️ Sleep in the Car</button><button id="btnHome" class="good">🏠 Go Home</button></div>
+      <p style="font-size:13px">Sleeping skips to morning and costs a little hunger and thirst. Going home ends the drive.</p>
+    </div>
+  </div>
+
+  <!-- Pause -->
+  <div id="pause" class="screen hidden">
+    <div class="panel" style="text-align:center;max-width:360px">
+      <h2>Paused</h2>
+      <div class="col" style="display:flex;flex-direction:column;gap:10px;margin-top:12px">
+        <button id="btnResume" class="primary">Resume</button>
+        <button id="btnHowP">How to Play</button>
+        <button id="btnQuit">Save &amp; Quit to Title</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- End -->
+  <div id="end" class="screen hidden">
+    <div class="panel">
+      <h2 id="endTitle">Home Sweet Home</h2>
+      <p id="endSub"></p>
+      <div class="kv" id="endStats"></div>
+      <div class="row" style="margin-top:12px"><button id="endTitleBtn">Title Screen</button><button id="endNew" class="primary">New Drive</button></div>
+    </div>
+  </div>
+
+  <div id="toasts"></div>
+  <div id="fade"></div>
+</div>
+
+<script>
+"use strict";
+/* =====================================================================
+   CONFIG — swap the car image here.
+   carImageSrc : any image URL or data URL (PNG/SVG). Side profile,
+                 car facing RIGHT, wheels NOT drawn (or drawn — the coded
+                 wheels are painted on top at the points below).
+   wheels      : wheel centers as fractions of the image size
+                 (x = fraction of width, y = fraction of height).
+   wheelRadius : wheel radius as a fraction of the image WIDTH.
+   carWidthFrac/carMaxPx : on-screen size of the car.
+   ===================================================================== */
+const CONFIG = {
+  carImageSrc: null, // null = use the built-in canvas-drawn Camry (buildDrawnCamry); set a PNG/SVG URL to swap it
+  wheels: [ { x: 0.220, y: 0.800 },   // rear wheel center
+            { x: 0.783, y: 0.800 } ], // front wheel center
+  wheelRadius: 0.0633,
+  drawWheelsOverImage: true,
+  carWidthFrac: 0.46,  // of screen width (landscape / desktop)
+  carWidthFracPortrait: 0.8, // of screen width when the screen is taller than wide
+  carMaxPx: 520,
+  // --- game tuning ---
+  dayLengthSec: 300,         // one in-game day = 5 real minutes
+  startHour: 7,
+  tankGal: 12, startFuelGal: 12, mpg: 28,
+  lowFuelGal: 2.0,           // at/below this a gas stop is forced and you can't leave the station
+  gasChanceEvery: 2, gasChance: 0.55,
+  startCash: 120,
+  segMiles: [4, 14], segSpeed: [45, 70],
+  driveSec: 2.8,             // real seconds of the drive animation per segment
+  hungerPerMile: 0.10, thirstPerMile: 0.17,
+  hungerPerSec: 0.05,  thirstPerSec: 0.08,  // per real second of in-game time
+  sleepHunger: 6, sleepThirst: 9, wakeHour: 6.5,
+  nightStart: 20, nightEnd: 5.5,
+  saveKey: "longdrive.save.v1"
+};
+
+/* Hand-drawn white Toyota Camry (modern sedan, facing right, wheel wells empty).
+   Built on an offscreen canvas so it stays sharp. Swap it out by setting CONFIG.carImageSrc. */
+function buildDrawnCamry() {
+  const W = 1200, H = 400, S = W / 600;
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const g = c.getContext("2d");
+  g.scale(S, S);
+  const rx = 0.220 * 600, fx = 0.783 * 600, wy = 0.800 * 200, wellR = 0.0633 * 600 + 6.5;
+  function bodyPath() {
+    g.beginPath();
+    g.moveTo(20, 150);
+    g.bezierCurveTo(12, 148, 10, 136, 12, 122);
+    g.lineTo(14, 104);
+    // short trunk with a defined lip, then a thick sloped C-pillar
+    g.bezierCurveTo(16, 92, 24, 86, 48, 82);
+    g.lineTo(78, 80);
+    g.bezierCurveTo(92, 70, 110, 38, 168, 28);
+    // slightly arched roof
+    g.quadraticCurveTo(265, 22, 358, 28);
+    // raked windshield to a longer hood
+    g.bezierCurveTo(398, 32, 426, 52, 446, 84);
+    g.bezierCurveTo(502, 90, 542, 96, 568, 100);
+    g.bezierCurveTo(580, 102, 590, 110, 593, 122);
+    g.bezierCurveTo(596, 132, 596, 144, 588, 152);
+    g.lineTo(fx + wellR - 1, 157);
+    g.arc(fx, wy, wellR, 0.12, Math.PI - 0.12, true);
+    g.lineTo(rx + wellR - 1, 157);
+    g.arc(rx, wy, wellR, 0.12, Math.PI - 0.12, true);
+    g.lineTo(32, 157);
+    g.quadraticCurveTo(20, 155, 20, 150);
+    g.closePath();
+  }
+  const body = g.createLinearGradient(0, 22, 0, 160);
+  body.addColorStop(0, "#ffffff"); body.addColorStop(0.38, "#f3f5f8");
+  body.addColorStop(0.72, "#e2e6ec"); body.addColorStop(1, "#c3cad2");
+  bodyPath(); g.fillStyle = body; g.fill();
+  g.save(); g.clip();
+  const shine = g.createLinearGradient(0, 24, 0, 90);
+  shine.addColorStop(0, "rgba(255,255,255,.9)"); shine.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = shine; g.fillRect(80, 22, 400, 48);
+  const shade = g.createLinearGradient(0, 118, 0, 160);
+  shade.addColorStop(0, "rgba(70,80,90,0)"); shade.addColorStop(1, "rgba(70,80,90,.2)");
+  g.fillStyle = shade; g.fillRect(0, 116, 600, 46);
+  g.beginPath(); g.moveTo(90, 114); g.bezierCurveTo(200, 106, 380, 108, 545, 116);
+  g.strokeStyle = "rgba(255,255,255,.5)"; g.lineWidth = 1.6; g.stroke();
+  g.restore();
+  bodyPath(); g.strokeStyle = "#8b949e"; g.lineWidth = 1.7; g.stroke();
+  const glass = g.createLinearGradient(160, 28, 300, 90);
+  glass.addColorStop(0, "#4a5d72"); glass.addColorStop(0.55, "#243140"); glass.addColorStop(1, "#121920");
+  g.fillStyle = glass; g.strokeStyle = "#dce3ea"; g.lineWidth = 1.5;
+  // small triangular quarter window in the C-pillar
+  g.beginPath(); g.moveTo(168, 40); g.quadraticCurveTo(148, 52, 138, 82); g.lineTo(176, 84); g.lineTo(178, 42); g.closePath(); g.fill(); g.stroke();
+  // rear door window (trapezoid, shorter)
+  g.beginPath(); g.moveTo(188, 38); g.lineTo(312, 38); g.lineTo(312, 84); g.lineTo(184, 84); g.closePath(); g.fill(); g.stroke();
+  // front door + raked windshield
+  g.beginPath(); g.moveTo(328, 38); g.lineTo(378, 38); g.bezierCurveTo(404, 42, 428, 60, 442, 84); g.lineTo(328, 84); g.closePath(); g.fill(); g.stroke();
+  // thick pale B-pillar
+  g.fillStyle = "#eef1f4"; g.fillRect(312, 36, 16, 50);
+  // door seams
+  g.strokeStyle = "#a8b0b8"; g.lineWidth = 1.5;
+  g.beginPath(); g.moveTo(180, 86); g.lineTo(178, 148); g.moveTo(320, 86); g.lineTo(318, 150); g.moveTo(428, 86); g.lineTo(422, 148); g.stroke();
+  // chrome beltline
+  g.beginPath(); g.moveTo(120, 85); g.lineTo(442, 85);
+  g.strokeStyle = "#c5ccd4"; g.lineWidth = 2.2; g.stroke();
+  // door handles
+  g.fillStyle = "#b8c0c8";
+  g.beginPath(); g.roundRect(230, 107, 24, 6, 3); g.fill();
+  g.beginPath(); g.roundRect(358, 106, 24, 6, 3); g.fill();
+  // side mirror
+  g.fillStyle = "#f0f2f5"; g.strokeStyle = "#8b949e"; g.lineWidth = 1.2;
+  g.beginPath(); g.moveTo(426, 82); g.lineTo(448, 72); g.quadraticCurveTo(462, 70, 462, 80); g.quadraticCurveTo(462, 90, 446, 90); g.lineTo(428, 88); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = "#1a222c"; g.beginPath(); g.ellipse(452, 80, 6.5, 5, 0.15, 0, 7); g.fill();
+  // headlight
+  const hl = g.createLinearGradient(548, 102, 592, 124);
+  hl.addColorStop(0, "#fff8d6"); hl.addColorStop(0.45, "#ffe9a0"); hl.addColorStop(1, "#e8d48a");
+  g.fillStyle = hl; g.strokeStyle = "#9aa3ad"; g.lineWidth = 1.2;
+  g.beginPath(); g.moveTo(548, 103); g.bezierCurveTo(568, 101, 586, 108, 593, 118);
+  g.lineTo(588, 128); g.bezierCurveTo(574, 123, 556, 116, 546, 115); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = "rgba(255,255,255,.7)"; g.beginPath(); g.moveTo(556, 106); g.lineTo(584, 114); g.lineTo(582, 118); g.lineTo(554, 110); g.closePath(); g.fill();
+  // lower intake
+  g.fillStyle = "#1c1f24"; g.beginPath(); g.moveTo(574, 134); g.lineTo(590, 136); g.lineTo(588, 146); g.lineTo(572, 144); g.closePath(); g.fill();
+  // taillight
+  const tl = g.createLinearGradient(12, 108, 50, 126);
+  tl.addColorStop(0, "#ff3b3b"); tl.addColorStop(0.5, "#c81818"); tl.addColorStop(1, "#7a0d0d");
+  g.fillStyle = tl; g.strokeStyle = "#6a2020"; g.lineWidth = 1;
+  g.beginPath(); g.moveTo(13, 108); g.lineTo(52, 104); g.lineTo(54, 122); g.lineTo(14, 124); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = "rgba(255,180,180,.5)"; g.fillRect(16, 110, 28, 2);
+  g.fillStyle = "#2a2f36"; g.fillRect(546, 142, 42, 8); g.fillRect(14, 142, 38, 8);
+  g.fillStyle = "#cfd5db"; g.beginPath(); g.moveTo(176, 27); g.lineTo(184, 12); g.lineTo(190, 27); g.closePath(); g.fill();
+  g.fillStyle = "#9aa0a6"; g.beginPath(); g.roundRect(22, 150, 16, 5, 2); g.fill();
+  return c.toDataURL("image/png");
+}
+
+/* ------------------------- utilities ------------------------- */
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const rint = (a, b) => Math.floor(rnd(a, b + 1));
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const money = v => "$" + v.toFixed(2);
+function fmtClock(h) { h = ((h % 24) + 24) % 24; let H = Math.floor(h), M = Math.floor((h - H) * 60); const ap = H >= 12 ? "PM" : "AM"; let h12 = H % 12; if (h12 === 0) h12 = 12; return h12 + ":" + (M < 10 ? "0" : "") + M + " " + ap; }
+function mulberry(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+/* ------------------------- canvas ------------------------- */
+const cv = $("cv"), ctx = cv.getContext("2d");
+let W = 0, H = 0, DPR = 1;
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = cv.clientWidth; H = cv.clientHeight;
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  skyKey = ""; // rebuild gradient
+}
+window.addEventListener("resize", resize);
+
+/* car image */
+const carImg = new Image(); let carReady = false;
+carImg.onload = () => { carReady = true; };
+carImg.src = CONFIG.carImageSrc || buildDrawnCamry();
+
+/* ------------------------- day/night palette ------------------------- */
+// hour -> [skyTop, skyBottom, hillFar, hillNear, grass, road]
+const PAL = [
+  [0,    ["#050914", "#111a33", "#0e1626", "#0b1420", "#0d1b12", "#1b1d22"]],
+  [4.8,  ["#0a1024", "#1d2546", "#141c30", "#101a24", "#122015", "#212329"]],
+  [6.0,  ["#3a4a7c", "#f0a46a", "#5b5f78", "#3f5a43", "#3f6b35", "#3b3d44"]],
+  [7.5,  ["#5aa6e6", "#cfe7f7", "#7f9fb8", "#5f8f4e", "#5d9a3f", "#4a4c53"]],
+  [12,   ["#3f8fdf", "#bfe2fb", "#86a9c2", "#5e9650", "#62a843", "#4d4f56"]],
+  [17.0, ["#4c8fd6", "#d9e8f0", "#8aa2b6", "#5f8d4c", "#5f9d3f", "#4a4c53"]],
+  [18.8, ["#3c4f8c", "#f39b5a", "#6a6480", "#4b6440", "#4d7a34", "#403f45"]],
+  [20.0, ["#141a3a", "#4a3360", "#2a2c44", "#1a2a24", "#18301b", "#28282e"]],
+  [21.2, ["#060b18", "#141c36", "#10182a", "#0c1520", "#0e1c13", "#1c1e23"]],
+  [24,   ["#050914", "#111a33", "#0e1626", "#0b1420", "#0d1b12", "#1b1d22"]]
+].map(([h, cs]) => [h, cs.map(c => [parseInt(c.substr(1, 2), 16), parseInt(c.substr(3, 2), 16), parseInt(c.substr(5, 2), 16)])]);
+const curPal = [[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0]];
+const curCss = ["", "", "", "", "", ""];
+let nightF = 0; // 0 day .. 1 night
+function updatePalette(h) {
+  let i = 0; while (i < PAL.length - 2 && PAL[i + 1][0] <= h) i++;
+  const a = PAL[i], b = PAL[i + 1];
+  let t = clamp((h - a[0]) / (b[0] - a[0]), 0, 1); t = t * t * (3 - 2 * t);
+  for (let k = 0; k < 6; k++) {
+    const A = a[1][k], B = b[1][k], C = curPal[k];
+    C[0] = Math.round(lerp(A[0], B[0], t)); C[1] = Math.round(lerp(A[1], B[1], t)); C[2] = Math.round(lerp(A[2], B[2], t));
+    curCss[k] = "rgb(" + C[0] + "," + C[1] + "," + C[2] + ")";
+  }
+  // night factor
+  if (h >= 21 || h < 4.8) nightF = 1;
+  else if (h >= 18.8) nightF = (h - 18.8) / 2.2;
+  else if (h < 6.5) nightF = 1 - (h - 4.8) / 1.7;
+  else nightF = 0;
+  nightF = clamp(nightF, 0, 1);
+}
+
+/* ------------------------- game state ------------------------- */
+let G = null;           // saved game state
+let mode = "title";     // title | side | map | drive | gas | night | end | pause
+let prevMode = "side";
+let drive = null;       // active drive animation
+let scroll = 0, wheelAng = 0, titleT = 0;
+let hudTimer = 0, saveTimer = 0;
+const DIRS = { "-90": "Left", "-45": "Bear Left", "0": "Straight", "45": "Bear Right", "90": "Right" };
+const ROADS = ["County Rd ", "OK-", "US-", "Farm Rd ", "Section Line Rd ", "State Hwy "];
+const TOWNS = ["Guymon", "Boise City", "Woodward", "Alva", "Buffalo", "Beaver", "Hooker", "Laverne", "Gage", "Arnett", "Cheyenne", "Elk City", "Hobart", "Mangum", "Vici", "Seiling", "Fairview", "Okeene", "Watonga", "Taloga"];
+const BRANDS = ["Love's", "QuikTrip", "Casey's", "OnCue", "Sinclair", "Phillips 66", "Conoco", "Mom & Pop Fuel", "Prairie Stop", "Red Dirt Gas"];
+const SHOP = [
+  { id: "snack", name: "Snack bar", price: 2.49, hunger: -12, thirst: 0, icon: "🍫" },
+  { id: "sand",  name: "Sandwich",  price: 5.99, hunger: -30, thirst: 0, icon: "🥪" },
+  { id: "meal",  name: "Hot meal",  price: 8.99, hunger: -50, thirst: -5, icon: "🌯" },
+  { id: "water", name: "Water",     price: 1.49, hunger: 0, thirst: -22, icon: "💧" },
+  { id: "sport", name: "Sports drink", price: 2.99, hunger: 0, thirst: -38, icon: "🧃" },
+  { id: "coffee",name: "Coffee",    price: 2.29, hunger: -3, thirst: -10, icon: "☕" }
+];
+
+function newState() {
+  return {
+    v: 1, T: (CONFIG.startHour - 6) / 24 * CONFIG.dayLengthSec, // T=0 is 6:00 AM day 1
+    miles: 0, fuel: CONFIG.startFuelGal, fuelUsed: 0, hunger: 8, thirst: 8, cash: CONFIG.startCash,
+    gasStops: 0, stops: 0, stopsSinceGas: 0, foodBought: 0,
+    x: 0, y: 0, heading: 0, trail: [[0, -6], [0, 0]],
+    junction: null, lastMulti: false, screen: "side", gas: null,
+    log: [], seed: (Math.random() * 1e9) | 0, segCount: 0
+  };
+}
+const hourOf = T => (6 + (T % CONFIG.dayLengthSec) / CONFIG.dayLengthSec * 24) % 24;
+const dayOf = T => Math.floor(T / CONFIG.dayLengthSec) + 1;
+const isNightH = h => h >= CONFIG.nightStart || h < CONFIG.nightEnd;
+const curHour = () => hourOf(G ? G.T : titleT);
+
+/* ------------------------- junctions ------------------------- */
+let debugForceExits = 0, debugForceGas = false;
+function makeJunction() {
+  let n;
+  if (G.lastMulti) n = 1; // forced single straight after any branch
+  else if (debugForceExits) { n = debugForceExits; debugForceExits = 0; }
+  else { const r = Math.random(); n = r < 0.5 ? 1 : r < 0.75 ? 2 : r < 0.92 ? 3 : 4; }
+  let angs;
+  if (n === 1) angs = [0];
+  else {
+    const pool = [-90, -45, 0, 45, 90];
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
+    angs = pool.slice(0, n).sort((a, b) => a - b);
+  }
+  const exits = angs.map(a => ({
+    ang: a, miles: Math.round(rnd(CONFIG.segMiles[0], CONFIG.segMiles[1]) * 10) / 10,
+    speed: rint(CONFIG.segSpeed[0], CONFIG.segSpeed[1]),
+    name: pick(ROADS) + rint(2, 99), toward: pick(TOWNS)
+  }));
+  if (n === 1 && G.junction && G.junction.exits && G.lastMulti) exits[0].name = G.lastRoad || exits[0].name;
+  const r = mulberry(G.seed + G.segCount * 7919);
+  const decor = [];
+  for (let i = 0; i < 26; i++) decor.push([r() * 2 - 1, r() * 2 - 1, 0.08 + r() * 0.22, 0.06 + r() * 0.18, r()]);
+  G.junction = { multi: n > 1, exits, decor };
+  G.lastMulti = n > 1;
+  G.log.push(n > 1 ? "M" : "S"); if (G.log.length > 400) G.log.shift();
+}
+
+function presentJunction() {
+  if (G.junction.multi) { G.screen = "map"; fadeTo(() => setMode("map")); toast("The road splits — choose a way", ""); }
+  else { G.screen = "side"; setMode("side"); }
+  save();
+}
+
+/* ------------------------- flow ------------------------- */
+function setMode(m) {
+  mode = m;
+  const inGame = m !== "title" && m !== "end";
+  $("hud").classList.toggle("hidden", !inGame);
+  $("title").classList.toggle("hidden", m !== "title");
+  $("gas").classList.toggle("hidden", m !== "gas");
+  $("night").classList.toggle("hidden", m !== "night");
+  $("end").classList.toggle("hidden", m !== "end");
+  $("pause").classList.toggle("hidden", m !== "pause");
+  $("bottom").classList.toggle("hidden", m !== "side");
+  $("mapHint").classList.toggle("hidden", m !== "map");
+  $("driveHud").classList.toggle("hidden", m !== "drive");
+  if (m === "side" && G && G.junction) {
+    const e = G.junction.exits[0];
+    $("contBtn").textContent = "Continue ▶  " + e.name + " · " + e.miles.toFixed(1) + " mi";
+  }
+  if (m === "title") refreshTitle();
+  updateHud(true);
+  placeToasts();
+}
+
+function startDrive(exit) {
+  G.heading = (G.heading + exit.ang + 360) % 360;
+  G.lastRoad = exit.name;
+  drive = { t: 0, dur: CONFIG.driveSec * debugDriveScale, miles: exit.miles, speed: exit.speed, m0: G.miles, f0: G.fuel, name: exit.name, toward: exit.toward };
+  G.junction = null;
+  setMode("drive");
+}
+
+function finishSegment() {
+  const d = drive; drive = null;
+  const mpg = CONFIG.mpg * (1.12 - (d.speed - 45) / 220);
+  const used = Math.min(G.fuel, d.miles / mpg);
+  G.fuel = Math.max(0, d.f0 - used); G.fuelUsed += used;
+  G.miles = d.m0 + d.miles;
+  G.hunger += d.miles * CONFIG.hungerPerMile; G.thirst += d.miles * CONFIG.thirstPerMile;
+  const h = G.heading * Math.PI / 180;
+  G.x += Math.sin(h) * d.miles; G.y += Math.cos(h) * d.miles;
+  G.trail.push([G.x, G.y]); if (G.trail.length > 40) G.trail.shift();
+  G.stops++; G.segCount++;
+  if (checkDeath()) return;
+  // gas station?
+  let gas = false, why = "";
+  if (G.fuel <= CONFIG.lowFuelGal) { gas = true; why = "low"; }
+  else if (debugForceGas) { gas = true; why = "chance"; debugForceGas = false; }
+  else {
+    G.stopsSinceGas++;
+    if (G.stopsSinceGas >= CONFIG.gasChanceEvery) { G.stopsSinceGas = 0; if (Math.random() < CONFIG.gasChance) { gas = true; why = "chance"; } }
+  }
+  if (gas) openGas(why); else afterStop();
+}
+
+function afterStop() {
+  if (checkDeath()) return;
+  const h = curHour();
+  if (isNightH(h)) { openNight(); return; }
+  if (!G.junction) makeJunction();
+  presentJunction();
+}
+
+function checkDeath() {
+  if (!G) return false;
+  if (G.ended) return true;
+  if (G.thirst >= 100) { G.thirst = 100; endGame("thirst"); return true; }
+  if (G.hunger >= 100) { G.hunger = 100; endGame("hunger"); return true; }
+  return false;
+}
+
+/* gas station */
+function openGas(why) {
+  G.stopsSinceGas = 0;
+  G.gas = { price: Math.round(rnd(2.69, 3.79) * 100) / 100 - 0.01, name: pick(BRANDS) + " — " + pick(TOWNS) + ", OK", why };
+  G.gasStops++; G.screen = "gas";
+  buildShop();
+  fadeTo(() => { setMode("gas"); refreshGas(); });
+  toast(why === "low" ? "Low fuel! Pulling into a gas station." : "A gas station up ahead.", why === "low" ? "bad" : "");
+  save();
+}
+function buildShop() {
+  const g = $("shopGrid"); g.innerHTML = "";
+  for (const it of SHOP) {
+    const b = document.createElement("button");
+    b.dataset.item = it.id;
+    b.innerHTML = it.icon + " " + it.name + " <b style='float:right'>" + money(it.price) + "</b><small>" +
+      (it.hunger ? "Hunger " + it.hunger + " " : "") + (it.thirst ? "Thirst " + it.thirst : "") + "</small>";
+    b.onclick = () => buy(it);
+    g.appendChild(b);
+  }
+}
+function fillCost() { return (CONFIG.tankGal - G.fuel) * G.gas.price; }
+function refreshGas() {
+  if (!G || !G.gas) return;
+  $("gasName").textContent = "⛽ " + G.gas.name;
+  $("gasWhy").textContent = G.gas.why === "low" ? "Your tank is nearly empty. You have to stop here." : "A chance to fill up and grab a bite. Everything here is optional.";
+  $("gasPrice").textContent = money(G.gas.price) + "/gal";
+  $("gasTank").textContent = G.fuel.toFixed(1) + " / " + CONFIG.tankGal + " gal";
+  const need = CONFIG.tankGal - G.fuel;
+  $("gasTotal").textContent = need < 0.05 ? "Tank full" : money(fillCost()) + " for " + need.toFixed(1) + " gal";
+  $("gasCash").textContent = money(G.cash);
+  $("gasFill").disabled = need < 0.05 || G.cash < 0.01;
+  $("gasFill").textContent = G.cash >= fillCost() ? "Fill Up (" + money(fillCost()) + ")" : "Pump " + money(G.cash) + " worth";
+  $("gas1").disabled = need < 0.05 || G.cash < 0.01;
+  for (const b of $("shopGrid").children) { const it = SHOP.find(s => s.id === b.dataset.item); b.disabled = G.cash < it.price; }
+  const low = G.fuel <= CONFIG.lowFuelGal;
+  $("gasLeave").disabled = low;
+  const minCost = (CONFIG.lowFuelGal + 0.05 - G.fuel) * G.gas.price;
+  const broke = low && G.cash < minCost;
+  $("gasMsg").textContent = low ? (broke ? "Your tank is too low to leave and you can't afford enough gas. Wash windshields for tips or call it quits." : "Tank too low to leave. Buy at least " + (CONFIG.lowFuelGal + 0.05 - G.fuel).toFixed(1) + " gal.") : "";
+  $("gasGiveUp").classList.toggle("hidden", !broke);
+  updateHud(true);
+}
+function pump(gal) {
+  gal = Math.min(gal, CONFIG.tankGal - G.fuel, G.cash / G.gas.price);
+  if (gal <= 0.001) return;
+  const cost = Math.min(G.cash, gal * G.gas.price);
+  G.fuel = Math.min(CONFIG.tankGal, G.fuel + gal); G.cash = Math.max(0, G.cash - cost);
+  toast("Pumped " + gal.toFixed(1) + " gal for " + money(cost), "good"); refreshGas(); save();
+}
+function buy(it) {
+  if (G.cash < it.price) { toast("Not enough cash", "bad"); return; }
+  G.cash -= it.price; G.hunger = Math.max(0, G.hunger + it.hunger); G.thirst = Math.max(0, G.thirst + it.thirst); G.foodBought++;
+  toast(it.icon + " " + it.name + " — " + money(it.price), "good"); refreshGas(); save();
+}
+function oddJob() {
+  G.cash += 12; G.T += CONFIG.dayLengthSec / 24; G.hunger += 3; G.thirst += 5;
+  toast("🧽 Washed windshields for an hour: +$12", "good");
+  if (checkDeath()) return;
+  refreshGas(); save();
+}
+function leaveGas() {
+  if (G.fuel <= CONFIG.lowFuelGal) { toast("You can't leave with an empty tank", "bad"); return; }
+  G.gas = null; G.screen = "side";
+  fadeTo(() => afterStop());
+}
+
+/* night */
+function openNight() {
+  G.screen = "night";
+  $("nightTxt").textContent = "It's " + fmtClock(curHour()) + " on day " + dayOf(G.T) + ". Too dark to keep driving. What will you do?";
+  fadeTo(() => setMode("night"));
+  save();
+}
+function sleepInCar() {
+  const day = Math.floor(G.T / CONFIG.dayLengthSec);
+  G.T = (day + 1) * CONFIG.dayLengthSec + (CONFIG.wakeHour - 6) / 24 * CONFIG.dayLengthSec;
+  G.hunger += CONFIG.sleepHunger; G.thirst += CONFIG.sleepThirst;
+  G.screen = "side";
+  fadeTo(() => { toast("☀️ Good morning — day " + dayOf(G.T), "good"); afterStop(); }, 500);
+}
+function goHome() {
+  if (!isNightH(curHour())) { toast("You can only head home at night", "bad"); return; }
+  endGame("home");
+}
+
+/* end */
+function endGame(cause) {
+  if (!G || G.ended) return;
+  G.ended = true;
+  const s = G;
+  const titles = { home: "🏠 Home Sweet Home", thirst: "💀 You died of dehydration", hunger: "💀 You died of starvation", stranded: "🛑 Stranded" };
+  const subs = {
+    home: "You turned the Camry around and drove back home to rural Oklahoma.",
+    thirst: "Your thirst reached 100. The Camry sits quietly on the shoulder.",
+    hunger: "Your hunger reached 100. You never made it to the next stop.",
+    stranded: "Out of gas money with an empty tank. You called for a ride back to rural Oklahoma."
+  };
+  const causeTxt = { home: "Went home", thirst: "Dehydration", hunger: "Starvation", stranded: "Stranded (out of cash)" };
+  $("endTitle").textContent = titles[cause]; $("endSub").textContent = subs[cause];
+  const rows = [["Home", "Rural Oklahoma"], ["Cause of end", causeTxt[cause]], ["Miles driven", s.miles.toFixed(1) + " mi"],
+    ["Days on the road", String(dayOf(s.T))], ["Gas stops", String(s.gasStops)], ["Fuel used", s.fuelUsed.toFixed(1) + " gal"],
+    ["Stops reached", String(s.stops)], ["Cash left", money(s.cash)], ["Ended at", fmtClock(hourOf(s.T)) + ", day " + dayOf(s.T)]];
+  $("endStats").innerHTML = rows.map(r => "<div>" + r[0] + "</div><div>" + r[1] + "</div>").join("");
+  _hooks.lastEnd = { cause, miles: s.miles, days: dayOf(s.T), gasStops: s.gasStops, fuelUsed: s.fuelUsed };
+  try { localStorage.removeItem(CONFIG.saveKey); } catch (e) {}
+  drive = null;
+  fadeTo(() => setMode("end"), 300);
+}
+
+/* ------------------------- save / load ------------------------- */
+function save() { if (!G || G.ended || mode === "end") return; try { localStorage.setItem(CONFIG.saveKey, JSON.stringify(G)); } catch (e) {} }
+function loadSave() { try { const s = localStorage.getItem(CONFIG.saveKey); if (!s) return null; const o = JSON.parse(s); return o && o.v === 1 ? o : null; } catch (e) { return null; } }
+function refreshTitle() {
+  const s = loadSave();
+  $("btnContinue").classList.toggle("hidden", !s);
+  $("saveInfo").textContent = s ? "Saved drive: day " + dayOf(s.T) + ", " + s.miles.toFixed(1) + " mi, " + fmtClock(hourOf(s.T)) : "";
+}
+function continueGame() {
+  const s = loadSave(); if (!s) return;
+  G = s; drive = null;
+  fadeTo(() => {
+    if (G.screen === "gas" && G.gas) { buildShop(); setMode("gas"); refreshGas(); }
+    else if (G.screen === "night") openNight();
+    else { if (!G.junction) makeJunction(); setMode(G.junction.multi ? "map" : "side"); }
+    toast("Welcome back — day " + dayOf(G.T), "");
+  });
+}
+function newGame() {
+  G = newState(); drive = null;
+  G.lastMulti = true; // first stretch out of the driveway is a straight road
+  makeJunction();
+  fadeTo(() => { setMode("side"); toast("Leaving home in rural Oklahoma… drive safe!", ""); save(); });
+}
+
+/* ------------------------- transitions & toasts ------------------------- */
+let fading = false;
+function fadeTo(fn, hold) {
+  const f = $("fade");
+  if (fading) { fn(); return; }
+  fading = true; f.classList.add("on");
+  setTimeout(() => { try { fn(); } finally { setTimeout(() => { f.classList.remove("on"); fading = false; }, hold || 60); } }, 230);
+}
+function placeToasts() {
+  const hud = $("hud"), tb = $("toasts");
+  const overlay = ["gas", "night", "end", "pause"].includes(mode) || !$("how").classList.contains("hidden");
+  if (overlay) {
+    tb.style.top = "auto";
+    tb.style.bottom = "calc(var(--sab) + 16px)";
+  } else {
+    tb.style.bottom = "auto";
+    tb.style.top = hud.classList.contains("hidden") ? "calc(var(--sat) + 14px)" : (hud.getBoundingClientRect().bottom + 4) + "px";
+  }
+}
+window.addEventListener("resize", () => setTimeout(placeToasts, 50));
+function toast(msg, kind) {
+  const box = $("toasts"); const t = document.createElement("div");
+  t.className = "toast " + (kind || ""); t.textContent = msg; box.appendChild(t);
+  while (box.children.length > 3) box.removeChild(box.firstChild);
+  placeToasts();
+  setTimeout(() => t.classList.add("out"), 2400); setTimeout(() => t.remove(), 2900);
+}
+
+/* ------------------------- HUD ------------------------- */
+let hudCache = "";
+function updateHud(force) {
+  if (!G) return;
+  const h = curHour();
+  const miles = drive ? drive.m0 + drive.miles * driveProg() : G.miles;
+  const fuel = drive ? Math.max(0, drive.f0 - (drive.miles * driveProg()) / CONFIG.mpg) : G.fuel;
+  const key = [Math.floor(h * 60), fuel.toFixed(1), Math.floor(G.hunger), Math.floor(G.thirst), G.cash.toFixed(2), miles.toFixed(1)].join("|");
+  if (!force && key === hudCache) return; hudCache = key;
+  $("hTime").textContent = (isNightH(h) ? "🌙 " : "☀️ ") + fmtClock(h) + " · Day " + dayOf(G.T);
+  $("hFuel").textContent = fuel.toFixed(1) + " gal";
+  const ff = $("fuelFill"); ff.style.width = (fuel / CONFIG.tankGal * 100) + "%"; ff.style.background = fuel <= CONFIG.lowFuelGal ? "var(--bad)" : fuel < 4 ? "var(--accent)" : "var(--good)";
+  $("fuelRes").style.left = (CONFIG.lowFuelGal / CONFIG.tankGal * 100) + "%";
+  setBar("hungerFill", "hHunger", G.hunger); setBar("thirstFill", "hThirst", G.thirst);
+  $("hCash").textContent = "💵 " + money(G.cash);
+  $("hMiles").textContent = "🛣️ " + miles.toFixed(1) + " mi";
+}
+function setBar(fillId, txtId, v) {
+  const e = $(fillId); e.style.width = clamp(v, 0, 100) + "%"; e.style.background = v >= 80 ? "var(--bad)" : v >= 55 ? "var(--accent)" : "var(--blue)";
+  $(txtId).textContent = Math.floor(v);
+}
+
+/* ------------------------- side view ------------------------- */
+const STARS = []; { const r = mulberry(42); for (let i = 0; i < 90; i++) STARS.push([r(), r() * 0.55, 0.6 + r() * 1.4, r()]); }
+let skyGrad = null, skyKey = "";
+function hill(x, a, b, c) { return Math.sin(x * a) * 0.5 + Math.sin(x * b + 1.7) * 0.3 + Math.sin(x * c + 4.1) * 0.2; }
+
+function drawSide(dt, speedMph) {
+  const horizon = H * 0.56, roadTop = H * 0.74, roadBot = H * 0.88;
+  // sky
+  const k = curCss[0] + curCss[1] + H;
+  if (k !== skyKey) { skyKey = k; skyGrad = ctx.createLinearGradient(0, 0, 0, horizon); skyGrad.addColorStop(0, curCss[0]); skyGrad.addColorStop(1, curCss[1]); }
+  ctx.fillStyle = skyGrad; ctx.fillRect(0, 0, W, horizon + 2);
+  // stars
+  if (nightF > 0.02) {
+    ctx.fillStyle = "#fff";
+    for (let i = 0; i < STARS.length; i++) {
+      const s = STARS[i]; const tw = 0.65 + 0.35 * Math.sin(titleT * 2 + s[3] * 20);
+      ctx.globalAlpha = nightF * tw; ctx.fillRect(s[0] * W, s[1] * horizon, s[2], s[2]);
+    }
+    ctx.globalAlpha = 1;
+  }
+  // sun & moon
+  const h = curHour();
+  const sunT = (h - 5.5) / 14; // 5:30 -> 19:30
+  if (sunT > -0.05 && sunT < 1.05) {
+    const sx = W * (0.08 + 0.84 * sunT), sy = horizon - Math.sin(clamp(sunT, 0, 1) * Math.PI) * horizon * 0.78 + 10;
+    ctx.fillStyle = sunT < 0.12 || sunT > 0.88 ? "#ffb35a" : "#fff3c4";
+    ctx.beginPath(); ctx.arc(sx, sy, Math.max(14, H * 0.035), 0, 6.283); ctx.fill();
+  }
+  let mT = ((h - 19.5 + 24) % 24) / 10.5;
+  if (mT >= 0 && mT <= 1) {
+    const mx = W * (0.1 + 0.8 * mT), my = horizon - Math.sin(mT * Math.PI) * horizon * 0.7 + 10, r = Math.max(10, H * 0.025);
+    ctx.fillStyle = "#e8ecf5"; ctx.beginPath(); ctx.arc(mx, my, r, 0, 6.283); ctx.fill();
+    ctx.fillStyle = curCss[0]; ctx.beginPath(); ctx.arc(mx + r * 0.45, my - r * 0.2, r * 0.85, 0, 6.283); ctx.fill();
+  }
+  // far hills
+  ctx.fillStyle = curCss[2]; ctx.beginPath(); ctx.moveTo(0, horizon + 4);
+  const o1 = scroll * 0.12;
+  for (let x = 0; x <= W + 16; x += 16) ctx.lineTo(x, horizon - 28 - H * 0.06 * (hill((x + o1) / 140, 1, 0.37, 2.3) + 1));
+  ctx.lineTo(W, horizon + 4); ctx.closePath(); ctx.fill();
+  // near hills
+  ctx.fillStyle = curCss[3]; ctx.beginPath(); ctx.moveTo(0, roadTop);
+  const o2 = scroll * 0.35;
+  for (let x = 0; x <= W + 12; x += 12) ctx.lineTo(x, horizon + 6 - H * 0.035 * (hill((x + o2) / 90, 0.8, 0.29, 1.9) + 1));
+  ctx.lineTo(W, roadTop); ctx.closePath(); ctx.fill();
+  // grass mid band
+  ctx.fillStyle = curCss[4]; ctx.fillRect(0, horizon + 4, W, roadTop - horizon - 4);
+  ctx.globalAlpha = 0.25; ctx.fillStyle = curCss[3]; ctx.fillRect(0, horizon + 4, W, (roadTop - horizon) * 0.35); ctx.globalAlpha = 1;
+  // trees (parallax .6)
+  const o3 = scroll * 0.6, spT = 260;
+  for (let i = -1; i < W / spT + 2; i++) {
+    const wx = Math.floor(o3 / spT) + i, x = wx * spT - o3 + ((wx * 137) % 90);
+    if ((wx * 2654435761 >>> 0) % 3 === 0) continue;
+    const y = roadTop - 6, s = 0.7 + ((wx * 31) % 5) * 0.12;
+    ctx.fillStyle = curCss[3]; ctx.fillRect(x - 3, y - 26 * s, 6, 26 * s);
+    ctx.beginPath(); ctx.arc(x, y - 34 * s, 18 * s, 0, 6.283); ctx.fill();
+  }
+  // gas station backdrop
+  if (mode === "gas" || (G && G.screen === "gas")) drawStation(W * 0.72, roadTop);
+  // utility poles (parallax 1)
+  const spP = 340, o4 = scroll;
+  ctx.strokeStyle = nightF > 0.5 ? "#2b2a2a" : "#6d5a45"; ctx.lineWidth = 4;
+  ctx.beginPath();
+  for (let i = -1; i < W / spP + 2; i++) { const x = (Math.floor(o4 / spP) + i) * spP - o4; ctx.moveTo(x, roadTop + 2); ctx.lineTo(x, roadTop - H * 0.16); ctx.moveTo(x - 12, roadTop - H * 0.15); ctx.lineTo(x + 12, roadTop - H * 0.15); }
+  ctx.stroke();
+  // road
+  ctx.fillStyle = curCss[5]; ctx.fillRect(0, roadTop, W, roadBot - roadTop);
+  ctx.fillStyle = "rgba(0,0,0,.25)"; ctx.fillRect(0, roadTop, W, 3);
+  ctx.fillStyle = nightF > 0.5 ? "#8a7a3a" : "#e7c24a"; ctx.fillRect(0, roadTop + 4, W, 2);
+  const dashY = roadTop + (roadBot - roadTop) * 0.42, sp = 90, dl = 46;
+  ctx.fillStyle = nightF > 0.5 ? "#9a9a9a" : "#f2f2f2";
+  for (let x = -(scroll % sp); x < W; x += sp) ctx.fillRect(x, dashY, dl, 4);
+  // foreground grass
+  ctx.fillStyle = curCss[4]; ctx.fillRect(0, roadBot, W, H - roadBot);
+  ctx.globalAlpha = 0.18; ctx.fillStyle = "#000"; ctx.fillRect(0, roadBot, W, H - roadBot); ctx.globalAlpha = 1;
+  // fence (foreground)
+  const spF = 70, oF = scroll * 1.25; ctx.fillStyle = nightF > 0.5 ? "#2a241e" : "#7a6248";
+  for (let x = -(oF % spF); x < W; x += spF) ctx.fillRect(x, roadBot + 10, 5, 26);
+  ctx.fillRect(0, roadBot + 16, W, 3);
+  // car
+  drawCar(roadTop + (roadBot - roadTop) * 0.72, speedMph);
+  // night darkening + headlights
+  if (nightF > 0.05) { ctx.globalAlpha = nightF * 0.28; ctx.fillStyle = "#000814"; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+}
+
+function drawStation(x, groundY) {
+  const s = clamp(H / 700, 0.6, 1.3);
+  ctx.fillStyle = "#c9cfd6"; ctx.fillRect(x - 80 * s, groundY - 70 * s, 220 * s, 70 * s);       // store
+  ctx.fillStyle = "#2b6cb0"; ctx.fillRect(x - 80 * s, groundY - 80 * s, 220 * s, 12 * s);
+  ctx.fillStyle = nightF > 0.4 ? "#ffe9a0" : "#7fa6c8"; ctx.fillRect(x - 60 * s, groundY - 55 * s, 70 * s, 40 * s);
+  ctx.fillStyle = "#d33"; ctx.fillRect(x - 200 * s, groundY - 120 * s, 150 * s, 12 * s);        // canopy
+  ctx.fillStyle = "#ddd"; ctx.fillRect(x - 190 * s, groundY - 108 * s, 8 * s, 108 * s); ctx.fillRect(x - 70 * s, groundY - 108 * s, 8 * s, 108 * s);
+  ctx.fillStyle = "#333"; ctx.fillRect(x - 140 * s, groundY - 40 * s, 22 * s, 40 * s);           // pump
+  ctx.fillStyle = "#fff"; ctx.font = "bold " + Math.round(16 * s) + "px system-ui,sans-serif"; ctx.textAlign = "center";
+  ctx.fillStyle = "#1d1d1d"; ctx.fillRect(x + 150 * s, groundY - 150 * s, 70 * s, 44 * s); ctx.fillRect(x + 182 * s, groundY - 106 * s, 6 * s, 106 * s);
+  ctx.fillStyle = "#f2b134"; ctx.fillText("GAS", x + 185 * s, groundY - 132 * s);
+  if (G && G.gas) { ctx.fillStyle = "#fff"; ctx.fillText(G.gas.price.toFixed(2), x + 185 * s, groundY - 113 * s); }
+  ctx.textAlign = "left";
+}
+
+function carW() { return Math.min(W * (H > W ? CONFIG.carWidthFracPortrait : CONFIG.carWidthFrac), CONFIG.carMaxPx); }
+function drawCar(groundY, speedMph) {
+  const cw = carW();
+  const iw = carReady ? carImg.naturalWidth || 600 : 600, ih = carReady ? carImg.naturalHeight || 200 : 200;
+  const ch = cw * ih / iw;
+  const bob = speedMph > 1 ? Math.sin(titleT * 22) * 0.8 : 0;
+  const x = W * 0.42 - cw / 2, y = groundY - ch + bob;
+  const wr = CONFIG.wheelRadius * cw;
+  // shadow
+  ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(x + cw / 2, groundY + 2, cw * 0.48, Math.max(4, ch * 0.05), 0, 0, 6.283); ctx.fill();
+  // headlight beam
+  if (nightF > 0.3) {
+    ctx.globalAlpha = 0.22 * nightF; ctx.fillStyle = "#fff6c8"; ctx.beginPath();
+    ctx.moveTo(x + cw * 0.96, y + ch * 0.58); ctx.lineTo(W + 40, groundY - ch * 0.2); ctx.lineTo(W + 40, groundY + ch * 0.25); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
+  }
+  if (carReady) ctx.drawImage(carImg, x, y, cw, ch);
+  if (CONFIG.drawWheelsOverImage) for (const wpt of CONFIG.wheels) drawWheel(x + wpt.x * cw, y + wpt.y * ch, wr, wheelAng);
+}
+
+function drawWheel(cx, cy, r, ang) {
+  ctx.fillStyle = "#151515"; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.283); ctx.fill();
+  ctx.fillStyle = "#b8c0c8"; ctx.beginPath(); ctx.arc(cx, cy, r * 0.64, 0, 6.283); ctx.fill();
+  ctx.fillStyle = "#5c646d"; ctx.beginPath(); ctx.arc(cx, cy, r * 0.56, 0, 6.283); ctx.fill();
+  ctx.strokeStyle = "#d9dee3"; ctx.lineWidth = Math.max(2, r * 0.14); ctx.lineCap = "round"; ctx.beginPath();
+  for (let i = 0; i < 5; i++) { const a = ang + i * 1.2566; ctx.moveTo(cx + Math.cos(a) * r * 0.12, cy + Math.sin(a) * r * 0.12); ctx.lineTo(cx + Math.cos(a) * r * 0.56, cy + Math.sin(a) * r * 0.56); }
+  ctx.stroke();
+  ctx.fillStyle = "#e5e9ed"; ctx.beginPath(); ctx.arc(cx, cy, r * 0.14, 0, 6.283); ctx.fill();
+}
+
+/* ------------------------- map view ------------------------- */
+// arrow polygon in local (u along road, v across) units
+const ARROW = [[-28, -9], [6, -9], [6, -22], [32, 0], [6, 22], [6, 9], [-28, 9]];
+const arrowPolys = []; // [{i, pts:Float32Array(14), cx, cy}]
+function mapLayout() {
+  const L = Math.min(W * 0.4, H * 0.36, 300);
+  return { cx: W / 2, cy: H * 0.62, L, s: clamp(Math.min(W, H) / 520, 0.8, 1.35), k: L / 10 };
+}
+function dirVec(a) { const r = a * Math.PI / 180; return [Math.sin(r), -Math.cos(r)]; }
+function computeArrows() {
+  arrowPolys.length = 0;
+  if (!G || !G.junction || !G.junction.multi) return;
+  const ly = mapLayout();
+  G.junction.exits.forEach((e, i) => {
+    const [dx, dy] = dirVec(e.ang), px = -dy, py = dx; // perp
+    const cx = ly.cx + dx * ly.L * 0.52, cy = ly.cy + dy * ly.L * 0.52;
+    const pts = new Array(14);
+    for (let j = 0; j < 7; j++) { const u = ARROW[j][0] * ly.s, v = ARROW[j][1] * ly.s; pts[j * 2] = cx + dx * u + px * v; pts[j * 2 + 1] = cy + dy * u + py * v; }
+    arrowPolys.push({ i, pts, cx, cy });
+  });
+}
+function drawMap() {
+  const ly = mapLayout();
+  // ground
+  ctx.fillStyle = curCss[4]; ctx.fillRect(0, 0, W, H);
+  const J = G.junction;
+  // fields
+  if (J) for (const d of J.decor) {
+    const x = ly.cx + d[0] * W * 0.6, y = ly.cy + d[1] * H * 0.6, w = d[2] * W * 0.5, h = d[3] * H * 0.5;
+    ctx.fillStyle = d[4] < 0.33 ? "rgba(200,170,90,.28)" : d[4] < 0.66 ? "rgba(0,0,0,.10)" : "rgba(255,255,255,.07)";
+    ctx.fillRect(x, y, w, h);
+    if (d[4] > 0.8) { ctx.fillStyle = curCss[3]; ctx.beginPath(); ctx.arc(x, y, 6 * ly.s, 0, 6.283); ctx.fill(); }
+  }
+  // trail behind (world -> local)
+  const hr = G.heading * Math.PI / 180, sn = Math.sin(hr), cs = Math.cos(hr);
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  const roadW = 16 * ly.s;
+  ctx.strokeStyle = "rgba(0,0,0,.35)"; ctx.lineWidth = roadW + 6; tracePath(sn, cs, ly); ctx.stroke();
+  ctx.strokeStyle = curCss[5]; ctx.lineWidth = roadW; tracePath(sn, cs, ly); ctx.stroke();
+  // exits + network ahead
+  if (J) {
+    J.exits.forEach((e, i) => {
+      const [dx, dy] = dirVec(e.ang), ex = ly.cx + dx * ly.L, ey = ly.cy + dy * ly.L;
+      // faint stubs beyond
+      ctx.strokeStyle = "rgba(60,62,70,.55)"; ctx.lineWidth = roadW * 0.6; ctx.beginPath();
+      for (const st of [-45, 0, 45]) { if (((i * 7 + st + 99) % 3) === 1 && st !== 0) continue; const [sx, sy] = dirVec(e.ang + st); ctx.moveTo(ex, ey); ctx.lineTo(ex + sx * ly.L * 0.45, ey + sy * ly.L * 0.45); }
+      ctx.stroke();
+      ctx.strokeStyle = "rgba(0,0,0,.35)"; ctx.lineWidth = roadW + 6; ctx.beginPath(); ctx.moveTo(ly.cx, ly.cy); ctx.lineTo(ex, ey); ctx.stroke();
+      ctx.strokeStyle = curCss[5]; ctx.lineWidth = roadW; ctx.beginPath(); ctx.moveTo(ly.cx, ly.cy); ctx.lineTo(ex, ey); ctx.stroke();
+      ctx.setLineDash([8, 10]); ctx.strokeStyle = "rgba(240,210,90,.8)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(ly.cx, ly.cy); ctx.lineTo(ex, ey); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = "#f2f2f2"; ctx.beginPath(); ctx.arc(ex, ey, 6 * ly.s, 0, 6.283); ctx.fill();
+    });
+    // junction node
+    ctx.fillStyle = curCss[5]; ctx.beginPath(); ctx.arc(ly.cx, ly.cy, roadW * 0.9, 0, 6.283); ctx.fill();
+  }
+  // car marker
+  ctx.fillStyle = "#fff"; ctx.strokeStyle = "#111"; ctx.lineWidth = 2;
+  const cy0 = ly.cy + ly.L * 0.32;
+  ctx.beginPath(); ctx.moveTo(ly.cx, cy0 - 12 * ly.s); ctx.lineTo(ly.cx + 8 * ly.s, cy0 + 10 * ly.s); ctx.lineTo(ly.cx - 8 * ly.s, cy0 + 10 * ly.s); ctx.closePath(); ctx.fill(); ctx.stroke();
+  // arrows on roads
+  computeArrows();
+  const narrow = W < 520;
+  const fs = Math.round((narrow ? 11 : 13) * ly.s);
+  ctx.textAlign = "center";
+  const boxes = [];
+  for (const a of arrowPolys) {
+    const e = J.exits[a.i], p = a.pts, hot = a.i === hoverArrow;
+    ctx.beginPath(); ctx.moveTo(p[0], p[1]); for (let j = 2; j < 14; j += 2) ctx.lineTo(p[j], p[j + 1]); ctx.closePath();
+    ctx.fillStyle = hot ? "#ffe08a" : "#f2b134"; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = "#1b1204"; ctx.stroke();
+    const [dx, dy] = dirVec(e.ang);
+    let lx = ly.cx + dx * ly.L * (narrow ? 1.08 : 0.96);
+    let lyy = ly.cy + dy * ly.L * (narrow ? 1.08 : 0.96);
+    if (e.ang === 0) lyy -= 22 * ly.s;
+    else { const px = -dy, py = dx, side = e.ang < 0 ? -1 : 1; lx += px * 26 * ly.s * side; lyy += py * 26 * ly.s * side; }
+    const txt = (a.i + 1) + ". " + DIRS[String(e.ang)] + (narrow ? " " : " · ") + e.miles.toFixed(1) + " mi";
+    const sub = e.name + " → " + e.toward;
+    ctx.font = "600 " + fs + "px system-ui,sans-serif";
+    const subFs = Math.round((narrow ? 9 : 11) * ly.s);
+    ctx.font = subFs + "px system-ui,sans-serif";
+    const tw = Math.max(ctx.measureText(txt).width, ctx.measureText(sub).width) + 14;
+    const th = 30 * ly.s;
+    const bx = clamp(lx, tw / 2 + 4, W - tw / 2 - 4), by = clamp(lyy, 90, H - 80);
+    boxes.push({ txt, sub, tw, th, bx, by, fs, subFs });
+  }
+  for (let n = 0; n < 10; n++) {
+    for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+      const A = boxes[i], B = boxes[j];
+      const dx = B.bx - A.bx, dy = B.by - A.by;
+      const ox = (A.tw + B.tw) / 2 - Math.abs(dx);
+      const oy = (A.th + B.th) / 2 + 4 - Math.abs(dy);
+      if (ox > 0 && oy > 0) {
+        const push = (oy / 2 + 1) * (dy === 0 ? (A.bx <= B.bx ? -1 : 1) : Math.sign(dy));
+        A.by = clamp(A.by - push, 90, H - 80);
+        B.by = clamp(B.by + push, 90, H - 80);
+      }
+    }
+  }
+  for (const b of boxes) {
+    ctx.fillStyle = "rgba(10,14,22,.82)"; ctx.fillRect(b.bx - b.tw / 2, b.by - 12 * ly.s, b.tw, b.th);
+    ctx.fillStyle = "#fff"; ctx.font = "600 " + b.fs + "px system-ui,sans-serif"; ctx.fillText(b.txt, b.bx, b.by + 1);
+    ctx.fillStyle = "#9fb0c4"; ctx.font = b.subFs + "px system-ui,sans-serif"; ctx.fillText(b.sub, b.bx, b.by + 13 * ly.s);
+  }
+  ctx.textAlign = "left";
+  if (nightF > 0.05) { ctx.globalAlpha = nightF * 0.35; ctx.fillStyle = "#000814"; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+  // compass
+  ctx.fillStyle = "rgba(10,14,22,.7)"; ctx.beginPath(); ctx.arc(W - 34, H - 90, 20, 0, 6.283); ctx.fill();
+  const nr = -hr; ctx.fillStyle = "#e5534b"; ctx.font = "bold 12px system-ui"; ctx.textAlign = "center";
+  ctx.fillText("N", W - 34 + Math.sin(nr) * 12, H - 86 - Math.cos(nr) * 12); ctx.textAlign = "left";
+}
+function tracePath(sn, cs, ly) {
+  ctx.beginPath();
+  const t = G.trail; let first = true;
+  for (let i = 0; i < t.length; i++) {
+    const dx = t[i][0] - G.x, dy = t[i][1] - G.y;
+    const fwd = dx * sn + dy * cs, rt = dx * cs - dy * sn;
+    const x = ly.cx + rt * ly.k, y = ly.cy - fwd * ly.k;
+    if (first) { ctx.moveTo(x, y); first = false; } else ctx.lineTo(x, y);
+  }
+  ctx.lineTo(ly.cx, ly.cy);
+}
+
+/* exact polygon hit test (+ edge tolerance for touch) */
+function pointInPoly(x, y, p) {
+  let inside = false;
+  for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) {
+    const xi = p[i], yi = p[i + 1], xj = p[j], yj = p[j + 1];
+    if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) inside = !inside;
+  }
+  return inside;
+}
+function distToPoly(x, y, p) {
+  let best = Infinity;
+  for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) {
+    const ax = p[j], ay = p[j + 1], bx = p[i], by = p[i + 1], vx = bx - ax, vy = by - ay;
+    const t = clamp(((x - ax) * vx + (y - ay) * vy) / (vx * vx + vy * vy || 1), 0, 1);
+    const dx = ax + vx * t - x, dy = ay + vy * t - y; best = Math.min(best, Math.hypot(dx, dy));
+  }
+  return best;
+}
+const TOL = { mouse: 2, pen: 4, touch: 12 };
+function hitArrow(x, y, tol) {
+  computeArrows();
+  for (const a of arrowPolys) if (pointInPoly(x, y, a.pts)) return a.i;
+  if (tol > 0) { let bi = -1, bd = tol; for (const a of arrowPolys) { const d = distToPoly(x, y, a.pts); if (d <= bd) { bd = d; bi = a.i; } } return bi; }
+  return -1;
+}
+let hoverArrow = -1;
+function chooseExit(i) {
+  if (mode !== "map" || !G.junction || !G.junction.exits[i]) return;
+  const e = G.junction.exits[i];
+  toast("Taking " + DIRS[String(e.ang)].toLowerCase() + ": " + e.name, "");
+  _hooks.lastChoice = i;
+  fadeTo(() => startDrive(e));
+}
+cv.addEventListener("pointerdown", ev => {
+  if (mode !== "map") return;
+  const r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
+  const i = hitArrow(x, y, TOL[ev.pointerType] != null ? TOL[ev.pointerType] : 2);
+  _hooks.lastTap = { x, y, hit: i, type: ev.pointerType };
+  if (i >= 0) { ev.preventDefault(); chooseExit(i); }
+});
+cv.addEventListener("pointermove", ev => {
+  if (mode !== "map" || ev.pointerType !== "mouse") return;
+  const r = cv.getBoundingClientRect(); hoverArrow = hitArrow(ev.clientX - r.left, ev.clientY - r.top, 2);
+  cv.style.cursor = hoverArrow >= 0 ? "pointer" : "default";
+});
+
+/* ------------------------- main loop ------------------------- */
+let last = 0, rafId = 0, debugDriveScale = 1, debugTimeScale = 1;
+function driveProg() { return drive ? clamp(drive.t / drive.dur, 0, 1) : 0; }
+function speedProfile(p) { const a = clamp(p / 0.18, 0, 1), b = clamp((1 - p) / 0.18, 0, 1); return Math.min(a * a * (3 - 2 * a), b * b * (3 - 2 * b)); }
+function frame(ts) {
+  rafId = requestAnimationFrame(frame);
+  let dt = (ts - last) / 1000; last = ts; if (!(dt > 0)) dt = 0; dt = Math.min(dt, 0.1);
+  titleT += dt * (mode === "title" ? 1 : 1);
+  let mph = 0;
+  if (G && !G.ended && (mode === "side" || mode === "map" || mode === "drive")) {
+    const gdt = dt * debugTimeScale;
+    G.T += gdt; G.hunger += CONFIG.hungerPerSec * gdt; G.thirst += CONFIG.thirstPerSec * gdt;
+    checkDeath();
+    saveTimer += dt; if (saveTimer > 5 && mode !== "drive") { saveTimer = 0; save(); }
+  }
+  if (mode === "drive" && drive) {
+    drive.t += dt; const p = driveProg();
+    mph = drive.speed * speedProfile(p);
+    if (drive.t >= drive.dur) { mph = 0; finishSegment(); }
+    else { $("dSpeed").textContent = Math.round(mph) + " mph"; $("dMiles").textContent = (drive.m0 + drive.miles * p).toFixed(1) + " mi · " + drive.name; }
+  }
+  if (mode === "title") mph = 40;
+  scroll += mph * 7 * dt;
+  const wr = CONFIG.wheelRadius * carW();
+  wheelAng += (mph * 7 * dt) / Math.max(wr, 1);
+  // render
+  const h = mode === "title" ? (7 + titleT * 0.08) % 24 : curHour();
+  updatePalette(h);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  if (mode === "map" && G && G.junction) drawMap();
+  else drawSide(dt, mph);
+  hudTimer += dt; if (hudTimer > 0.2) { hudTimer = 0; updateHud(false); }
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { cancelAnimationFrame(rafId); rafId = 0; save(); }
+  else if (!rafId) { last = performance.now(); rafId = requestAnimationFrame(frame); }
+});
+window.addEventListener("pagehide", save);
+
+/* ------------------------- input wiring ------------------------- */
+$("btnNew").onclick = newGame;
+$("btnContinue").onclick = continueGame;
+$("btnHow").onclick = () => { $("how").classList.remove("hidden"); };
+$("btnHowP").onclick = () => { $("how").classList.remove("hidden"); };
+$("howBack").onclick = () => { $("how").classList.add("hidden"); };
+$("contBtn").onclick = () => { if (mode === "side" && G.junction && !G.junction.multi) startDrive(G.junction.exits[0]); };
+$("gasFill").onclick = () => pump(CONFIG.tankGal);
+$("gas1").onclick = () => pump(1);
+$("gasJob").onclick = oddJob;
+$("gasLeave").onclick = leaveGas;
+$("gasGiveUp").onclick = () => endGame("stranded");
+$("btnSleep").onclick = sleepInCar;
+$("btnHome").onclick = goHome;
+$("menuBtn").onclick = () => { if (mode === "drive" || mode === "end") return; prevMode = mode; setMode("pause"); };
+$("btnResume").onclick = () => setMode(prevMode);
+$("btnQuit").onclick = () => { G.screen = prevMode === "map" ? "map" : prevMode === "gas" ? "gas" : prevMode === "night" ? "night" : "side"; save(); fadeTo(() => setMode("title")); };
+$("endTitleBtn").onclick = () => fadeTo(() => setMode("title"));
+$("endNew").onclick = newGame;
+document.addEventListener("keydown", ev => {
+  if (!$("how").classList.contains("hidden")) { if (ev.key === "Escape" || ev.key === "Enter") $("how").classList.add("hidden"); return; }
+  if (ev.key === "Escape") { if (mode === "pause") setMode(prevMode); else if (["side", "map", "gas", "night"].includes(mode)) { prevMode = mode; setMode("pause"); } return; }
+  if (mode === "side" && (ev.key === " " || ev.key === "Enter")) { ev.preventDefault(); $("contBtn").click(); }
+  else if (mode === "map" && G.junction) {
+    const ex = G.junction.exits; let i = -1;
+    if (ev.key >= "1" && ev.key <= "4") i = +ev.key - 1;
+    const want = ev.key === "ArrowLeft" ? -90 : ev.key === "ArrowUp" ? 0 : ev.key === "ArrowRight" ? 90 : null;
+    if (want !== null) { let bd = 999; ex.forEach((e, j) => { const d = Math.abs(e.ang - want); if (d < bd) { bd = d; i = j; } }); }
+    if (i >= 0 && i < ex.length) chooseExit(i);
+  } else if (mode === "title" && ev.key === "Enter") { (loadSave() ? $("btnContinue") : $("btnNew")).click(); }
+});
+document.addEventListener("gesturestart", e => e.preventDefault());
+document.addEventListener("dblclick", e => e.preventDefault());
+
+/* Internal test/debug hooks. Exposed as window.LD only when the page is opened with ?debug=1. */
+const _hooks = { lastTap: null, lastChoice: -1, lastEnd: null };
+if (/(?:^|[?&])debug=1(?:&|$)/.test(location.search)) {
+  window.LD = {
+    get G() { return G; }, get mode() { return mode; }, CONFIG,
+    arrows() { computeArrows(); return arrowPolys.map(a => ({ i: a.i, cx: a.cx, cy: a.cy, pts: a.pts.slice() })); },
+    hitTest(x, y, type) { return hitArrow(x, y, TOL[type || "mouse"]); },
+    setHour(hh) { const day = Math.floor(G.T / CONFIG.dayLengthSec); let f = ((hh - 6 + 24) % 24) / 24; G.T = day * CONFIG.dayLengthSec + f * CONFIG.dayLengthSec; updateHud(true); },
+    addTime(sec) { G.T += sec; updateHud(true); },
+    forceExits(n) { debugForceExits = n; }, forceGas() { debugForceGas = true; },
+    set(k, v) { G[k] = v; updateHud(true); if (mode === "gas") refreshGas(); },
+    driveScale(s) { debugDriveScale = s; }, timeScale(s) { debugTimeScale = s; },
+    log() { return G ? G.log.slice() : []; },
+    get lastTap() { return _hooks.lastTap; }, get lastChoice() { return _hooks.lastChoice; }, get lastEnd() { return _hooks.lastEnd; }
+  };
+}
+
+resize(); refreshTitle(); setMode("title");
+last = performance.now(); rafId = requestAnimationFrame(frame);
+</script>
+</body>
+</html>
